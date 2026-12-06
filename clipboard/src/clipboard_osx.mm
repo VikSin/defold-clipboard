@@ -26,4 +26,22 @@ const char* clipboard_from_clipboard() {
     return "";
 }
 
+bool clipboard_has_image() {
+    return false;
+}
+
+bool clipboard_from_clipboard_image(unsigned char** rgba, int* width, int* height) {
+    if (rgba) *rgba = 0;
+    if (width) *width = 0;
+    if (height) *height = 0;
+    return false;
+}
+
+void clipboard_to_clipboard_image(const unsigned char* rgba, int width, int height) {
+    (void)rgba;
+    (void)width;
+    (void)height;
+    dmLogWarning("clipboard: image clipboard is not implemented on macOS yet");
+}
+
 #endif

@@ -20,3 +20,34 @@
     - name: text
       type: string
 
+  - name: has_image
+    type: function
+    desc: |
+      Check if the clipboard contains an image.
+    returns:
+    - name: has_image
+      type: boolean
+
+  - name: paste_image
+    type: function
+    desc: |
+      Get an image from the clipboard. The returned data is premultiplied RGBA8, tightly packed and top-down.
+    returns:
+    - name: image
+      type: table
+      desc: Image table with width, height and data, or nil if no image is available.
+
+  - name: copy_image
+    type: function
+    desc: |
+      Copy an image to the clipboard. The data must be premultiplied RGBA8, tightly packed and top-down.
+    parameters:
+    - name: data
+      type: string
+      desc: Premultiplied RGBA8 pixel data.
+    - name: width
+      type: number
+      desc: Image width in pixels.
+    - name: height
+      type: number
+      desc: Image height in pixels.

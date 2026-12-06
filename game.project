@@ -1,7 +1,7 @@
 [project]
 title = Clipboard
 version = 1.0.1
-dependencies = https://github.com/britzl/gooey/archive/8.1.1.zip
+dependencies#0 = https://github.com/VikSin/dragon-gui/archive/master.zip
 write_log = 1
 
 [bootstrap]

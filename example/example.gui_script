@@ -1,15 +1,144 @@
-local dirtylarry = require "gooey.themes.dirtylarry.dirtylarry"
+-- ============================================================
+--  clipboard_gui.gui_script  —  DGUI replacement for the gooey/dirtylarry demo
+--
+--  One input field + two buttons:
+--     [Copy]   → clipboard.copy(<text in the input field>)
+--     [Paste]  → shows clipboard.paste() in the output label
+--
+--  Editor setup
+--  ────────────
+--  • ONE box node with id "panel" (pivot NW), e.g. 600 x 420.
+--    No other nodes are needed — DGUI creates everything at runtime.
+--  • A font called "default" in the .gui file.
+--  • game.input_binding:  touch (mouse 1 / touch 1), text (Text trigger),
+--    key_backspace.  Optional: key_left/right/home/end/delete/shift.
+--  • Dependency: a clipboard extension that provides
+--    clipboard.copy(text) / clipboard.paste()  (e.g. defold-clipboard).
+-- ============================================================
+
+local dgui = require("dragon-gui.dgui")
+
+local PAD = 20
+local MAX_PREVIEW = 256
 
 function init(self)
-	dirtylarry.acquire_input()
+    msg.post(".", "acquire_input_focus")
+
+    self.ui = dgui.new(self, "panel", {
+        title        = "Clipboard",
+        draggable    = false,
+        close_button = false,
+    })
+
+    local panel_w = gui.get_size(gui.get_node("panel")).x
+    local w = panel_w - PAD * 2
+    local half = math.floor((w - 12) / 2)
+
+    local function paste_image()
+        local img = clipboard and clipboard.paste_image and clipboard.paste_image() or nil
+        if not img then
+            self.ui:set_value("clipboard_output", "(clipboard has no image)")
+            return
+        end
+
+        self.image = img
+        self.ui:set_value("clipboard_output", string.format("Image %dx%d", img.width, img.height))
+
+        if not self.image_node then
+            self.image_node = gui.new_box_node(vmath.vector3(320, 300, 0), vmath.vector3(MAX_PREVIEW, MAX_PREVIEW, 0))
+            gui.set_pivot(self.image_node, gui.PIVOT_CENTER)
+            gui.set_color(self.image_node, vmath.vector4(1, 1, 1, 1))
+        end
+
+        if self.image_texture then
+            gui.delete_texture(self.image_texture)
+            self.image_texture = nil
+        end
+
+        local ok = gui.new_texture("clipboard_image", img.width, img.height, "rgba", img.data, true)
+        if not ok then
+            self.ui:set_value("clipboard_output", "Failed to create image texture")
+            return
+        end
+
+        self.image_texture = "clipboard_image"
+        local scale = math.min(MAX_PREVIEW / img.width, MAX_PREVIEW / img.height, 1)
+        gui.set_texture(self.image_node, self.image_texture)
+        gui.set_size(self.image_node, vmath.vector3(img.width * scale, img.height * scale, 0))
+        gui.set_enabled(self.image_node, true)
+    end
+
+    local function copy_image()
+        if not (self.image and clipboard and clipboard.copy_image) then
+            self.ui:set_value("clipboard_output", "Paste an image before copying it")
+            return
+        end
+        clipboard.copy_image(self.image.data, self.image.width, self.image.height)
+        self.ui:set_value("clipboard_output", string.format("Copied image %dx%d", self.image.width, self.image.height))
+    end
+
+    self.ui:add({
+        type = "vstack", id = "clip_form",
+        x = PAD, y = self.ui.theme.header_h + PAD,
+        gap = 14,
+        children = {
+            { type = "label", text = "Input", w = w },
+
+            -- single-line editable field (the "clipboard_input" of the old demo)
+            { type = "textarea", id = "clipboard_input",
+                w = w, h = 64, multiline = false, editable = true,
+                placeholder = "Type text" },
+
+            { type = "hstack", gap = 12, children = {
+                { type = "button", id = "to_clipboard", text = "Copy",
+                    w = half,
+                    on_click = function()
+                        local text = self.ui:get_value("clipboard_input") or ""
+                        if clipboard then
+                            clipboard.copy(text)
+                        else
+                            print("[clipboard] extension not installed")
+                        end
+                    end },
+                { type = "button", id = "from_clipboard", text = "Paste",
+                    w = half,
+                    on_click = function()
+                        local text = clipboard and clipboard.paste() or ""
+                        -- rich = false on the label keeps "<" and "&" literal
+                        self.ui:set_value("clipboard_output", text ~= "" and text or "(clipboard is empty)")
+                    end },
+            } },
+
+            { type = "hstack", gap = 12, children = {
+                { type = "button", id = "image_from_clipboard", text = "Paste Image",
+                    w = half, on_click = paste_image },
+                { type = "button", id = "image_to_clipboard", text = "Copy Image",
+                    w = half, on_click = copy_image },
+            } },
+
+            { type = "label", text = "Output", w = w },
+            { type = "label", id = "clipboard_output", w = w, wrap = true,
+                rich = false, text = "(nothing yet)" },
+        },
+    })
 end
 
 function on_input(self, action_id, action)
-	dirtylarry.input("clipboard_input", gui.KEYBOARD_TYPE_DEFAULT, action_id, action, "Type text")
-	dirtylarry.button("to_clipboard", action_id, action, function()
-    	clipboard.copy(gui.get_text(gui.get_node("clipboard_input/text")))
-    end)
-    dirtylarry.button("from_clipboard", action_id, action, function()
-    	gui.set_text(gui.get_node("clipboard_output"), clipboard.paste())
-    end)
+    return self.ui:on_input(action_id, action)
+end
+
+function final(self)
+    if self.image_node then
+        gui.delete_node(self.image_node)
+        self.image_node = nil
+    end
+    if self.image_texture then
+        gui.delete_texture(self.image_texture)
+        self.image_texture = nil
+    end
+    if self.ui then
+        self.ui:destroy()
+        self.ui = nil
+    end
+    msg.post(".", "release_input_focus")
 end

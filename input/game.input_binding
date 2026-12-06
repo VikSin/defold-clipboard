@@ -1,16 +1,68 @@
 key_trigger {
+  input: KEY_1
+  action: "num_1"
+}
+key_trigger {
+  input: KEY_2
+  action: "num_2"
+}
+key_trigger {
+  input: KEY_3
+  action: "num_3"
+}
+key_trigger {
+  input: KEY_Y
+  action: "key_y"
+}
+key_trigger {
   input: KEY_BACKSPACE
-  action: "backspace"
+  action: "key_backspace"
+}
+key_trigger {
+  input: KEY_ENTER
+  action: "key_enter"
+}
+key_trigger {
+  input: KEY_ESC
+  action: "key_esc"
+}
+key_trigger {
+  input: KEY_LEFT
+  action: "key_left"
+}
+key_trigger {
+  input: KEY_RIGHT
+  action: "key_right"
+}
+key_trigger {
+  input: KEY_UP
+  action: "key_up"
+}
+key_trigger {
+  input: KEY_DOWN
+  action: "key_down"
 }
 mouse_trigger {
   input: MOUSE_BUTTON_1
   action: "touch"
 }
+mouse_trigger {
+  input: MOUSE_WHEEL_UP
+  action: "wheel_up"
+}
+mouse_trigger {
+  input: MOUSE_WHEEL_DOWN
+  action: "wheel_down"
+}
+mouse_trigger {
+  input: MOUSE_BUTTON_3
+  action: "right_click"
+}
+touch_trigger {
+  input: TOUCH_MULTI
+  action: "touch_multi"
+}
 text_trigger {
   input: TEXT
   action: "text"
-}
-text_trigger {
-  input: MARKED_TEXT
-  action: "marked_text"
 }
